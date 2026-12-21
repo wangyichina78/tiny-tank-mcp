@@ -79,6 +79,18 @@ ss.delete_rows(sheet_id, [r["_row_id"] for r in rows if r.get("Status") == "Canc
 
 Not covered: attachments, comments, formulas in new columns, reports, dashboards, webhooks, OAuth. For those, call `client.request(method, path, params, body)` directly, or use the official `smartsheet-python-sdk`.
 
+## Microsoft Fabric notebook
+
+[`fabric/read_smartsheet.ipynb`](fabric/read_smartsheet.ipynb) reads one sheet into a Lakehouse Delta table. It is read-only and doesn't use the code above, so it runs in Fabric with nothing to install.
+
+1. Store your Smartsheet token as a secret in Azure Key Vault. Your Fabric identity needs to read secrets there (for example, the Key Vault Secrets User role).
+2. In your Fabric workspace, choose Import, then Notebook, then From this computer, and pick the file. Attach a Lakehouse.
+3. Fill in the settings cell (vault URL, secret name, sheet ID, table name) and run all cells.
+
+What it does: it reads the token with `notebookutils.credentials.getSecret` and drops it after use. It reads rows in pages of 5,000 and retries on rate limits. Every sheet column is loaded as text, so a column that mixes text, numbers and dates doesn't fail the load; cast the columns you need. Column titles become Delta-safe names (`Hours (est.)` becomes `hours_est`, duplicates get `_2`). Smartsheet's row ID, row number and modified time become `ss_row_id`, `ss_row_number` and `ss_modified_at`, and the load time becomes `_loaded_at`. The settings cell is tagged `parameters`, so a pipeline can run it for several sheets.
+
+Tested locally with Spark 3.5: a fake API served a 12,001-row sheet over 3 pages, with awkward titles, empty cells and a 429. The local run saved Parquet instead of Delta. It has not been run in Fabric or against a real sheet.
+
 ## Tests
 
 ```bash
