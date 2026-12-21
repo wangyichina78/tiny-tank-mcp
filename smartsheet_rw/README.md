@@ -85,7 +85,7 @@ Not covered: attachments, comments, formulas in new columns, reports, dashboards
 
 [`fabric/smartsheet_connection_test.ipynb`](fabric/smartsheet_connection_test.ipynb) is a proof of concept in two parts. Paste a token into the settings cell, then Run all.
 - **Part 1, read:** shows who you're connected as, lists your sheets with their IDs, and shows up to 100 rows of one sheet.
-- **Part 2, write** (only with `WRITE_TEST = True`): adds a row labelled "Connection test (delete me)" to the sheet's primary column, reads it back, updates it, reads it again, and deletes it. With `KEEP_TEST_ROW = True` the row stays, so you can see it in Smartsheet.
+- **Part 2, scenarios:** a list in the settings cell, each one finding a row by its name in a key column (`API Token`) and working on a value column (`Token Value`). `read` shows a value. `update` changes it. `fill_empty` sets it only if it's empty. `add` adds a row below the last named row unless that name exists. Writes run only with `WRITE_ENABLED = True`; each is read back to confirm it saved, and a rerun skips finished writes. The default list reads Power BI Token and Fabric Token, changes Fabric Token to "Fabric Token - DEF", fills SAP Token with "SAP Token - ABC", and adds Computer Token.
 
 It needs no Lakehouse and saves nothing in Fabric. Fabric keeps notebook history and cell outputs, so use a throwaway token, revoke it after testing, and don't keep tokens in a sheet.
 
