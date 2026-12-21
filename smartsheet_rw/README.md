@@ -83,7 +83,11 @@ Not covered: attachments, comments, formulas in new columns, reports, dashboards
 
 ### Connection test (no Key Vault)
 
-[`fabric/smartsheet_connection_test.ipynb`](fabric/smartsheet_connection_test.ipynb) is a read-only proof of concept. Paste a token into the settings cell, then Run all: it shows who you're connected as, lists your sheets with their IDs, and shows up to 100 rows of one sheet. It needs no Lakehouse and saves nothing. Fabric keeps notebook history, so use a throwaway token and revoke it after testing.
+[`fabric/smartsheet_connection_test.ipynb`](fabric/smartsheet_connection_test.ipynb) is a proof of concept in two parts. Paste a token into the settings cell, then Run all.
+- **Part 1, read:** shows who you're connected as, lists your sheets with their IDs, and shows up to 100 rows of one sheet.
+- **Part 2, write** (only with `WRITE_TEST = True`): adds a row labelled "Connection test (delete me)" to the sheet's primary column, reads it back, updates it, reads it again, and deletes it. With `KEEP_TEST_ROW = True` the row stays, so you can see it in Smartsheet.
+
+It needs no Lakehouse and saves nothing in Fabric. Fabric keeps notebook history and cell outputs, so use a throwaway token, revoke it after testing, and don't keep tokens in a sheet.
 
 ### Reading into Fabric
 
