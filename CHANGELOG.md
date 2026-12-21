@@ -15,6 +15,7 @@ Entries before 2026-11-13 were **backfilled on 2026-11-13** from commit history,
 - `smartsheet_rw/fabric/read_smartsheet.ipynb`: a Microsoft Fabric notebook that reads one Smartsheet sheet into a Lakehouse Delta table. It is read-only and takes the token from Azure Key Vault. Same branch, not merged.
 - `smartsheet_rw/fabric/write_smartsheet.ipynb`: a Microsoft Fabric notebook that writes a Lakehouse table to an existing Smartsheet sheet, in upsert (by key column) or append mode. It previews by default (`DRY_RUN = True`), never deletes, and sends only changed cells. Same branch, not merged.
 - `smartsheet_rw/fabric/smartsheet_connection_test.ipynb`: a Fabric connection test that takes a pasted throwaway token instead of Key Vault, for proofs of concept. Part 1 reads; part 2 runs read, update, fill-empty and add scenarios on rows looked up by name, with writes off by default. Same branch, not merged.
+- `smartsheet_rw/fabric/dataflow_to_smartsheet.ipynb`: a Fabric notebook that queries dataflow data (Dataflow Gen2 Lakehouse table, or a semantic model through Semantic Link) with SQL and upserts the result into a Smartsheet sheet, creating the sheet in a workspace if asked. Preview by default. Same branch, not merged.
 
 ### Changed
 - `docs/security_test_cadence.md` now maps each of its rows to the master cadence in QA-00 instead of keeping its own schedule. QA-00 and QC-02 gained two triggers: a published definition change, and a gateway or route change. PR #2.

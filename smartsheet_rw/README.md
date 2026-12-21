@@ -114,6 +114,24 @@ Tested locally with Spark 3.5: a fake API served a 12,001-row sheet over 3 pages
 
 Tested locally with Spark 3.5 against a fake API that holds state: 1,903 source rows, 600 updates, 702 adds, a 429, a refused row, a rerun, append mode and the guard rails. It has not been run in Fabric or against a real sheet.
 
+### From a dataflow to Smartsheet
+
+[`fabric/dataflow_to_smartsheet.ipynb`](fabric/dataflow_to_smartsheet.ipynb) takes dataflow data (for example SAP work orders), selects rows and columns with a SQL query you write, and upserts them into a sheet keyed on a column such as `Order`.
+- **Source:** a notebook can't read a Dataflow Gen1 directly. Either save it as Dataflow Gen2 with a Lakehouse destination (recommended), or read a semantic model built on it through Semantic Link (`sempy`).
+- **Target:** an existing sheet (`SHEET_ID`), or a new sheet it creates in a Smartsheet workspace (`CREATE_IN_WORKSPACE_ID`). A new sheet gets one column per query column, with the key first as the primary column and date columns typed as Date.
+- It uses the same plan and write steps as `write_smartsheet.ipynb`: preview by default, only changed cells sent, no deletes, safe to rerun.
+- **Token:** pasted for a proof of concept, or from Key Vault (`KEY_VAULT_URL`).
+- **Schedule:** a Data pipeline that refreshes the dataflow, then runs the notebook.
+
+Tested locally with Spark 3.5 against a fake API. The test covered:
+- an SAP-like table with spaces in column names and an `Order` column;
+- creating the sheet in a dry run and for real;
+- a rerun with nothing to change;
+- one changed row and one new row;
+- a semantic-model source with NaN and numpy values.
+
+It has not been run in Fabric or against a real sheet.
+
 ## Tests
 
 ```bash
