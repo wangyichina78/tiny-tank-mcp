@@ -79,7 +79,9 @@ ss.delete_rows(sheet_id, [r["_row_id"] for r in rows if r.get("Status") == "Canc
 
 Not covered: attachments, comments, formulas in new columns, reports, dashboards, webhooks, OAuth. For those, call `client.request(method, path, params, body)` directly, or use the official `smartsheet-python-sdk`.
 
-## Microsoft Fabric notebook
+## Microsoft Fabric notebooks
+
+### Reading into Fabric
 
 [`fabric/read_smartsheet.ipynb`](fabric/read_smartsheet.ipynb) reads one sheet into a Lakehouse Delta table. It is read-only and doesn't use the code above, so it runs in Fabric with nothing to install.
 
@@ -90,6 +92,19 @@ Not covered: attachments, comments, formulas in new columns, reports, dashboards
 What it does: it reads the token with `notebookutils.credentials.getSecret` and drops it after use. It reads rows in pages of 5,000 and retries on rate limits. Every sheet column is loaded as text, so a column that mixes text, numbers and dates doesn't fail the load; cast the columns you need. Column titles become Delta-safe names (`Hours (est.)` becomes `hours_est`, duplicates get `_2`). Smartsheet's row ID, row number and modified time become `ss_row_id`, `ss_row_number` and `ss_modified_at`, and the load time becomes `_loaded_at`. The settings cell is tagged `parameters`, so a pipeline can run it for several sheets.
 
 Tested locally with Spark 3.5: a fake API served a 12,001-row sheet over 3 pages, with awkward titles, empty cells and a 429. The local run saved Parquet instead of Delta. It has not been run in Fabric or against a real sheet.
+
+### Writing from Fabric
+
+[`fabric/write_smartsheet.ipynb`](fabric/write_smartsheet.ipynb) writes a Lakehouse table (or a Spark SQL query) to an existing sheet. Set it up the same way as the read notebook; the token's user needs Editor access or higher on the sheet.
+
+- **Modes:** `upsert` (default) matches rows on a key column (`KEY_COLUMN`, a sheet column title). It updates only the cells that changed and adds rows with new keys. `append` adds every row.
+- **Preview first:** `DRY_RUN = True` is the default. It prints the plan (rows to add, rows and cells to update, rows unchanged, rows rejected, with examples) and sends nothing.
+- **Never** deletes rows, creates columns, clears a cell because a source value is empty, or writes to system (auto-number, created/modified) or formula columns.
+- **Column matching:** automatic, by exact title or by the read notebook's safe names (`task_name` matches *Task Name*), so the two notebooks round-trip. Set `COLUMN_MAP` to choose exactly.
+- **Checks before any write:** duplicate keys in the sheet or the source, empty keys, unknown columns, text over 4,000 characters, and more source rows than `MAX_ROWS`.
+- **Writing:** batches of 500 with partial success on. Rows Smartsheet refuses are listed by source row with the error. It retries only when Smartsheet says the request wasn't processed, so a retry can't add rows twice. Rerunning an upsert skips rows that are already up to date.
+
+Tested locally with Spark 3.5 against a fake API that holds state: 1,903 source rows, 600 updates, 702 adds, a 429, a refused row, a rerun, append mode and the guard rails. It has not been run in Fabric or against a real sheet.
 
 ## Tests
 

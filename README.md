@@ -52,7 +52,7 @@ tools/smoke_test.py       stdlib client for a live endpoint; writes JSON evidenc
 tools/compare_routes.py   direct vs gateway evidence parity check (GT-05)
 tools/security_check.py   black-box SEC-01..05 against a live endpoint
 smartsheet_rw/            separate tool, not part of the server: reads and writes Smartsheet through its REST API (needs a token)
-smartsheet_rw/fabric/      Microsoft Fabric notebook that reads a Smartsheet sheet into a Lakehouse table
+smartsheet_rw/fabric/      Microsoft Fabric notebooks: read a Smartsheet sheet into a Lakehouse table, and write a table back (preview by default)
 smartsheet_rw/SMARTSHEET_DOCS.md  map of the Smartsheet developer docs: MCP server and tools, REST API, Brandfolder, Resource Management
 security/tool_manifest.sha256  pinned hash of the tool definitions (SEC-01)
 SECURITY.md               security declaration

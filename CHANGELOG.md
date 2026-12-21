@@ -13,6 +13,7 @@ Entries before 2026-11-13 were **backfilled on 2026-11-13** from commit history,
 - `CHANGELOG.md` (this file) and `FINDINGS.md`, as the kit requires on day one. PR #3.
 - `smartsheet_rw/`: a separate standard-library tool that reads and writes Smartsheet sheets through the REST API 2.0, with 30 offline tests and `SMARTSHEET_DOCS.md`, a map of the Smartsheet developer docs. It is not part of the tank server or its container image. Writes preview only unless `--apply` is given. Branch `claude/vibrant-ptolemy-maf41n`; not merged, because code needs the owner's go-ahead (`CLAUDE.md`). See finding F11.
 - `smartsheet_rw/fabric/read_smartsheet.ipynb`: a Microsoft Fabric notebook that reads one Smartsheet sheet into a Lakehouse Delta table. It is read-only and takes the token from Azure Key Vault. Same branch, not merged.
+- `smartsheet_rw/fabric/write_smartsheet.ipynb`: a Microsoft Fabric notebook that writes a Lakehouse table to an existing Smartsheet sheet, in upsert (by key column) or append mode. It previews by default (`DRY_RUN = True`), never deletes, and sends only changed cells. Same branch, not merged.
 
 ### Changed
 - `docs/security_test_cadence.md` now maps each of its rows to the master cadence in QA-00 instead of keeping its own schedule. QA-00 and QC-02 gained two triggers: a published definition change, and a gateway or route change. PR #2.
