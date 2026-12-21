@@ -20,6 +20,7 @@ Every defect, risk and process gap found in Tiny Tank MCP. Format, severity and 
 | F8 | No secret scan in CI | Medium | Fixed: awaiting first CI run on `main` | CI job `secret-scan` |
 | F9 | No named owner, reviewer or security approver | Medium | **Open** | None (process) |
 | F10 | PRs merged without independent review (#1 onward) | Low | **Open**: self-merge directed by the owner | None (process) |
+| F11 | Write-capable Smartsheet tool added to a repository declared read-only | Medium | **Open**: awaiting owner decision | `smartsheet_rw` offline tests (no security tests yet) |
 
 ## Entries
 
@@ -112,3 +113,12 @@ Every defect, risk and process gap found in Tiny Tank MCP. Format, severity and 
 - **Fix:** once a security approver is named (F9), either record this as an accepted risk with an expiry date, or review the merged PRs after the fact (PR #2 first) and require review from then on.
 - **Owner:** unassigned · **Due:** set when an owner is named
 - **Status:** Open
+
+### F11 — Write-capable Smartsheet tool added to a repository declared read-only
+- **Found:** 2026-12-21 while adding `smartsheet_rw/` · **Version:** branch `claude/vibrant-ptolemy-maf41n`, not merged
+- **Severity:** Medium · **Type:** Risk
+- **Description:** The repository describes itself as read-only, with no connections and no secrets (README, MCP_Security R1). `smartsheet_rw/` connects to api.smartsheet.com, can add, change and delete rows, and uses a Smartsheet token that can reach everything its user can. The server and its image are unchanged: the Dockerfile copies only `src/`, and SEC-03 still covers only the server. But the QA/QC kit and the SEC-01..05 tests were written for the server, so nothing in the kit covers this tool. Its own controls are offline tests, preview-by-default writes, the token read from the environment only, and the CI secret scan. The tool has been run against the live API only with a dummy token (an HTTP 401 response, with no token in the output). It has not been tested against a real sheet.
+- **Fix:** the owner decides one of: (a) move `smartsheet_rw` to its own repository; or (b) keep it here, state its scope in QA-00 and SECURITY.md, add security tests for it (token never logged, no write without `--apply`), and have it reviewed before merge. Either way, test it once against a disposable sheet with a token limited to that sheet's owner.
+- **Owner:** owner · **Due:** before merge
+- **Status:** Open
+

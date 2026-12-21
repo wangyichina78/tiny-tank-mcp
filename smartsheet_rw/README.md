@@ -1,0 +1,99 @@
+# smartsheet_rw: read and write Smartsheet
+
+A small Python program that reads Smartsheet sheets and writes to them through the Smartsheet REST API 2.0. It uses only the standard library, and it runs as a command line or as a library.
+
+> **Separate from Tiny Tank MCP.** The tank server in `src/` stays read-only, with no connections and no secrets. This folder is a separate tool. It connects to Smartsheet, can change data, and needs a token. The container image copies only `src/`, so this folder is not deployed. See [DISCLAIMER.md](../DISCLAIMER.md).
+
+What the Smartsheet docs say, and the source for each design choice: [SMARTSHEET_DOCS.md](SMARTSHEET_DOCS.md).
+
+## Set up
+
+1. You need a Smartsheet Business, Enterprise or Advanced Work Management plan.
+2. In Smartsheet, select the Account icon (lower left), then Personal Settings, the API Access tab, and Generate new access token. Treat it like a password: anyone who has it can read and change everything you can.
+3. Put the token in the environment. Never put it in a file in this repository or on the command line:
+   ```bash
+   export SMARTSHEET_ACCESS_TOKEN="..."   # SMARTSHEET_API_TOKEN also works
+   ```
+4. Python 3.12 or later. Nothing to install.
+
+## Command line
+
+Run from the repository root. A sheet can be given by its ID or its exact name.
+
+```bash
+python -m smartsheet_rw sheets                                  # list sheets: ID and name
+python -m smartsheet_rw workspaces
+python -m smartsheet_rw columns "Project Tracker"               # column ID, index, type, title
+python -m smartsheet_rw read "Project Tracker"                  # all rows as JSON
+python -m smartsheet_rw read 1234567890 --columns "Task,Status" --format csv --out tracker.csv
+python -m smartsheet_rw search 1234567890 "overdue"
+```
+
+Writing. **Every write command only shows what it would send unless you add `--apply`.**
+
+```bash
+python -m smartsheet_rw add 1234567890 --file new_rows.csv            # preview
+python -m smartsheet_rw add 1234567890 --file new_rows.csv --apply    # send
+python -m smartsheet_rw update 1234567890 --file changes.json --apply
+python -m smartsheet_rw delete 1234567890 --rows 5550001,5550002 --apply
+python -m smartsheet_rw add-columns 1234567890 --title "Owner" --title "Due" --apply
+```
+
+- **Input files** are CSV or JSON, keyed by column title. In CSV, `12` and `1.5` become numbers and `true` and `false` become booleans. Values like `007` stay text, and empty cells are left out.
+- **Update** records need `_row_id`. The simplest way: `read` to JSON, edit the values, and pass the file back to `update`. Only the columns in the file change. `_row_number` is ignored.
+- `--top` adds rows at the top instead of the bottom.
+- `--lenient` sends `strict: false`, so Smartsheet converts values to the column type (for example, text to a date).
+- `--partial` turns on partial success. Valid rows are saved, and the failed ones are listed with exit code 1.
+- `--region eu|au|gov` uses that region's API. Each region needs its own token.
+
+Exit codes: 0 success, 1 API or input error, 2 no token or bad region.
+
+## Library
+
+```python
+from smartsheet_rw import SmartsheetClient
+
+ss = SmartsheetClient()                                   # token from SMARTSHEET_ACCESS_TOKEN
+sheet_id = ss.find_sheet("Project Tracker")["id"]
+
+rows = ss.read_records(sheet_id)                          # [{"_row_id": ..., "Task": ..., "Status": ...}, ...]
+open_rows = [r for r in rows if r.get("Status") == "Open"]
+
+ss.add_rows(sheet_id, [{"Task": "Write tests", "Status": "Open"}])
+ss.update_rows(sheet_id, [{"_row_id": r["_row_id"], "Status": "In Progress"} for r in open_rows])
+ss.delete_rows(sheet_id, [r["_row_id"] for r in rows if r.get("Status") == "Cancelled"])
+```
+
+## How it behaves
+
+| Rule from the Smartsheet docs | What the program does |
+|---|---|
+| 500 rows at most per add or update | Splits into batches of 500. If a later batch fails, it raises `PartialWriteError`, which lists the rows already saved |
+| 300 requests per minute; 429 / `errorCode 4003` | Retries with backoff (honors `Retry-After`, at least 15 s for 429, up to 60 s). Five retries, then it raises |
+| 4001, 4002, 4004 are transient | Retried the same way. Auth and validation errors are not retried |
+| A cell holds 4,000 characters; longer text is silently cut | Refuses the write before sending anything |
+| `GET /sheets/{id}/columns` fails on large-scale sheets | Reads columns from `GET /sheets/{id}` instead |
+| Writes take column IDs, not titles | Maps titles to IDs. An unknown title is an error that lists the real ones |
+| `GET /workspaces` uses token paging; `GET /sheets` uses page numbers | Follows both until the last page |
+| Keep tokens out of code and logs | Reads the token from the environment only. It is not in `repr()`, error messages or output |
+
+Not covered: attachments, comments, formulas in new columns, reports, dashboards, webhooks, OAuth. For those, call `client.request(method, path, params, body)` directly, or use the official `smartsheet-python-sdk`.
+
+## Tests
+
+```bash
+python -m pytest smartsheet_rw -v
+```
+
+30 offline tests run against a fake API: paging, batching, retries, title-to-ID mapping, the dry-run default, and keeping the token out of output. They never contact Smartsheet.
+
+## Or skip the code: the Smartsheet MCP server
+
+To work with Smartsheet in Claude Code by asking questions instead of running scripts:
+
+```bash
+claude mcp add --transport http smartsheet-mcp https://mcp.smartsheet.com \
+    -H "Authorization:Bearer ${SMARTSHEET_ACCESS_TOKEN}"
+```
+
+That gives Claude 91 tools: `get_sheet_summary`, `add_rows`, `update_rows` and more (see [SMARTSHEET_DOCS.md](SMARTSHEET_DOCS.md)). Use the MCP server for one-off questions and edits. Use this program for repeatable jobs, such as loading a file every week.

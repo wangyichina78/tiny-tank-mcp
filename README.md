@@ -4,7 +4,7 @@
 
 A small, read-only MCP server for testing how an agent (Claude, Copilot Studio, or any MCP client) combines tools. It serves four tools over Streamable HTTP at `/mcp` (stateless, JSON responses) on a synthetic dataset of 8 tanks at two sites.
 
-There are no write operations, no connections to any other system, no auth, and no secrets.
+The server has no write operations, no connections to any other system, no auth, and no secrets. (The separate `smartsheet_rw/` tool does connect and write; it is not part of the server or its image.)
 
 ## Tools
 
@@ -51,6 +51,8 @@ tests/                    unit, in-process MCP protocol, and security (SEC-01..0
 tools/smoke_test.py       stdlib client for a live endpoint; writes JSON evidence
 tools/compare_routes.py   direct vs gateway evidence parity check (GT-05)
 tools/security_check.py   black-box SEC-01..05 against a live endpoint
+smartsheet_rw/            separate tool, not part of the server: reads and writes Smartsheet through its REST API (needs a token)
+smartsheet_rw/SMARTSHEET_DOCS.md  map of the Smartsheet developer docs: MCP server and tools, REST API, Brandfolder, Resource Management
 security/tool_manifest.sha256  pinned hash of the tool definitions (SEC-01)
 SECURITY.md               security declaration
 docs/security_test_cadence.md  the five security cases, and how this project runs the QA-00 security cadence
@@ -66,7 +68,7 @@ docs/build_report.md      verification results
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -v                 # 79 tests (22 functional + 57 security)
+python -m pytest -v                 # 109 tests: 79 for the server (22 functional + 57 security), 30 for smartsheet_rw
 python -m src.server                # http://127.0.0.1:8000/mcp
 python tools/smoke_test.py --out evidence/direct.json
 ```

@@ -11,6 +11,7 @@ Entries before 2026-11-13 were **backfilled on 2026-11-13** from commit history,
 ### Added
 - QA/QC kit in `docs/quality/` (QA-00 to QA-04, QC-01 to QC-04). PR #1.
 - `CHANGELOG.md` (this file) and `FINDINGS.md`, as the kit requires on day one. PR #3.
+- `smartsheet_rw/`: a separate standard-library tool that reads and writes Smartsheet sheets through the REST API 2.0, with 30 offline tests and `SMARTSHEET_DOCS.md`, a map of the Smartsheet developer docs. It is not part of the tank server or its container image. Writes preview only unless `--apply` is given. Branch `claude/vibrant-ptolemy-maf41n`; not merged, because code needs the owner's go-ahead (`CLAUDE.md`). See finding F11.
 
 ### Changed
 - `docs/security_test_cadence.md` now maps each of its rows to the master cadence in QA-00 instead of keeping its own schedule. QA-00 and QC-02 gained two triggers: a published definition change, and a gateway or route change. PR #2.
