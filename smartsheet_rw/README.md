@@ -91,6 +91,10 @@ Not covered: attachments, comments, formulas in new columns, reports, dashboards
 
 Parts 1 and 2 need no Lakehouse. The notebook saves nothing in Fabric. Fabric keeps notebook history and cell outputs, so use a throwaway token, revoke it after testing, and don't keep tokens in a sheet.
 
+### Connection query: buyer details from DATA PROCUREMENT TEAM
+
+[`fabric/smartsheet_connection_query.ipynb`](fabric/smartsheet_connection_query.ipynb) is the next version of the connection test, kept as its own notebook so the test stays unchanged. It keeps Part 1 (read) and replaces the token scenarios with one query: for each sheet row with a Buyer Code, it finds the *DATA PROCUREMENT TEAM* row (from the *GEN02 User Management* dataflow, loaded to the Lakehouse table `data_procurement_team`) whose `T024 Purchasing Group` has the same code, and fills **User Name** and **Supervisor Name**. It uses the same lookup code as the test's Part 3: preview by default, writes only with `FILL_ENABLED = True`, only changed cells are sent, and each is read back. The table column names in `FILL_COLUMNS` (`USER_NAME`, `SUPERVISOR_NAME`) are placeholders: the first run prints the table's real column names to copy in.
+
 ### Reading into Fabric
 
 [`fabric/read_smartsheet.ipynb`](fabric/read_smartsheet.ipynb) reads one sheet into a Lakehouse Delta table. It is read-only and doesn't use the code above, so it runs in Fabric with nothing to install.
