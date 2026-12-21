@@ -81,6 +81,10 @@ Not covered: attachments, comments, formulas in new columns, reports, dashboards
 
 ## Microsoft Fabric notebooks
 
+### Connection test (no Key Vault)
+
+[`fabric/smartsheet_connection_test.ipynb`](fabric/smartsheet_connection_test.ipynb) is a read-only proof of concept. Paste a token into the settings cell, then Run all: it shows who you're connected as, lists your sheets with their IDs, and shows up to 100 rows of one sheet. It needs no Lakehouse and saves nothing. Fabric keeps notebook history, so use a throwaway token and revoke it after testing.
+
 ### Reading into Fabric
 
 [`fabric/read_smartsheet.ipynb`](fabric/read_smartsheet.ipynb) reads one sheet into a Lakehouse Delta table. It is read-only and doesn't use the code above, so it runs in Fabric with nothing to install.
